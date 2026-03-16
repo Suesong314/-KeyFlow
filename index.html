@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>键下 · KeyFlow</title>
+    <style>
+        /* ===== 全局变量 ===== */
+        :root {
+            --page-bg: #0a0a1a;  /* 默认网页背景色 */
+            --menu-bg: rgba(20, 20, 30, 0.85);
+            --menu-text: #e0e0f0;
+            --border-color: #3a3a5a;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: var(--page-bg);
+            font-family: system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            transition: background-color 0.2s ease;
+        }
+        
+        /* ===== 顶部菜单栏 ===== */
+        .top-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: var(--menu-bg);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .menu-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .logo {
+            color: white;
+            font-size: 18px;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+        
+        .logo span {
+            color: #a0a0d0;
+            font-size: 14px;
+            margin-left: 8px;
+        }
+        
+        .menu-items {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .menu-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--menu-text);
+            padding: 8px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .menu-btn:hover {
+            background: rgba(60, 60, 80, 0.6);
+            border-color: #7a7a9a;
+        }
+        
+        /* ===== 颜色面板 ===== */
+        .color-panel {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            background: rgba(30, 30, 40, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            width: 300px;  /* 稍微加宽，容纳5列 */
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 1001;
+        }
+        
+        .color-panel.show {
+            display: block;
+        }
+        
+        .panel-title {
+            color: #a0a0c0;
+            font-size: 14px;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .preset-colors {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .color-item {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .color-item:hover {
+            transform: scale(1.05);
+            border-color: white;
+        }
+        
+        .color-item.active {
+            border-color: #a0a0d0;
+            box-shadow: 0 0 15px #a0a0d0;
+        }
+        
+        .custom-color {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .color-picker-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        input[type="color"] {
+            width: 60px;
+            height: 40px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            background: transparent;
+        }
+        
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 6px;
+        }
+        
+        .rgb-input {
+            flex: 1;
+            display: flex;
+            gap: 5px;
+        }
+        
+        .rgb-input input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 8px 5px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 13px;
+        }
+        
+        .rgb-input input:focus {
+            outline: none;
+            border-color: #7a7a9a;
+        }
+        
+        .apply-btn {
+            background: #4a6a9a;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            margin-top: 5px;
+        }
+        
+        .apply-btn:hover {
+            background: #5a7aaa;
+        }
+        
+        /* ===== 画布区域 ===== */
+        .canvas-wrapper {
+            padding-top: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: calc(100vh - 80px);
+        }
+        
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 1000px;
+            padding: 20px;
+        }
+        
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 600px;
+            background: #1a1a2e;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+            cursor: text;
+            outline: none;
+            transition: box-shadow 0.3s ease;
+        }
+        
+        #canvas:focus {
+            box-shadow: 0 0 0 2px #4a6a9a, 0 20px 40px rgba(0, 0, 0, 0.6);
+        }
+        
+        .hint {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #8a8aaa;
+            font-size: 14px;
+            background: rgba(20, 20, 30, 0.7);
+            padding: 8px 20px;
+            border-radius: 40px;
+            backdrop-filter: blur(4px);
+            border: 1px solid #3a3a5a;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        
+        .version {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            color: #4a4a6a;
+            font-size: 12px;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部菜单栏 -->
+    <div class="top-menu">
+        <div class="menu-container">
+            <div class="logo">
+                键下 · KeyFlow
+                <span>v1.3</span>
+            </div>
+            <div class="menu-items">
+                <button class="menu-btn" id="bgColorBtn">
+                    <span>🎨</span> 背景色
+                </button>
+            </div>
+        </div>
+        
+        <!-- 颜色选择面板（HTML结构保留，但逻辑由JS控制） -->
+        <div class="color-panel" id="colorPanel">
+            <div class="panel-title">预设背景色</div>
+            <div class="preset-colors" id="presetColors">
+                <!-- 会由JS动态生成 -->
+            </div>
+            
+            <div class="panel-title">自定义颜色</div>
+            <div class="custom-color">
+                <div class="color-picker-row">
+                    <input type="color" id="colorPicker" value="#0a0a1a">
+                    <div class="rgb-input">
+                        <input type="number" id="rInput" min="0" max="255" value="10" placeholder="R">
+                        <input type="number" id="gInput" min="0" max="255" value="10" placeholder="G">
+                        <input type="number" id="bInput" min="0" max="255" value="26" placeholder="B">
+                    </div>
+                </div>
+                <button class="apply-btn" id="applyColorBtn">应用自定义颜色</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 画布区域 -->
+    <div class="canvas-wrapper">
+        <div class="canvas-container">
+            <canvas id="canvas" width="1000" height="600"></canvas>
+            <div class="hint">✨ 点击画布开始打字 · 字符从云中落下 ✨</div>
+        </div>
+    </div>
+    
+    <div class="version">键下 · KeyFlow · 点击顶部菜单"背景色"自定义网页背景</div>
+
+    <!-- 引入主JS文件 -->
+    <script type="module" src="js/main.js"></script>
+    
+    <!-- 引入背景色菜单模块（使用type="module"） -->
+    <script type="module">
+        import { BackgroundMenu } from './js/ui/backgroundMenu.js';
+        
+        // 等待DOM加载完成
+        document.addEventListener('DOMContentLoaded', () => {
+            // 初始化背景色菜单
+            new BackgroundMenu();
+        });
+    </script>
+</body>
+</html>
